@@ -172,6 +172,7 @@ All endpoints return consistent error responses:
 | `401` | Unauthorized - Invalid or missing token |
 | `403` | Forbidden - Insufficient permissions |
 | `404` | Not Found - Resource doesn't exist |
+| `429` | Too Many Requests - Rate limit exceeded (see [Rate Limits](#rate-limits)) |
 | `500` | Internal Server Error |
 
 ### Example Error Response
@@ -186,7 +187,58 @@ All endpoints return consistent error responses:
 
 ## Rate Limits
 
-Please contact your administrator for rate limit information.
+Every request to `/api/v1/` counts against a set of limits. Each limit is checked separately, and the first one exceeded returns `429 Too Many Requests`.
+
+| Limit | Applies to | Default | Window |
+|-------|-----------|---------|--------|
+| **Burst** | Each API key, or each user for Bearer tokens | 100 requests, refilling at 10 per second | Rolling (token bucket) |
+| **Hourly quota (API key)** | Each API key | 1,000 requests | 1 hour, fixed |
+| **Hourly ceiling (API key)** | Each API key | 3,000 requests | 1 hour, fixed |
+| **Hourly quota (Bearer token)** | Each user (`enterpriseId` + user) | 2,000 requests | 1 hour, fixed |
+| **Hourly quota (Bearer token, workspace)** | All Bearer-token users in a workspace together | 3,000 requests | 1 hour, fixed |
+| **Unauthenticated** | Each IP address, for requests with no `Authorization` header | 60 requests | 1 minute, fixed |
+
+<Note>
+  The hourly quota for an API key is set when the key is created (default 1,000 requests per hour). If you need a higher quota for a sync or backfill, contact Arali support.
+</Note>
+
+**How the limits work:**
+
+- **Burst** lets a client send up to 100 requests at once, then sustain about 10 requests per second. Unused capacity refills over time, so an idle client gets its full burst back.
+- **Hourly windows** are fixed clock-hour windows (UTC). Counters reset at the start of the next window, not one hour after your first request.
+- **Bearer tokens** are counted per user, not per token. Getting a new token does not reset a user's limits, and all of a user's sessions share one budget.
+- **Schema endpoints** (`GET /api/v1/*/schema`) need no authentication, so they fall under the unauthenticated per-IP limit.
+
+### 429 Response
+
+When a limit is exceeded, the API returns `429` with these headers:
+
+| Header | Description |
+|--------|-------------|
+| `Retry-After` | Seconds to wait before retrying |
+| `X-RateLimit-Limit` | The limit that was exceeded |
+| `X-RateLimit-Remaining` | Always `0` on a `429` response |
+| `X-RateLimit-Reset` | Unix timestamp (seconds) when you can retry |
+| `X-RateLimit-Layer` | Which limit was exceeded: `burst`, `key`, `user`, `enterprise`, `ip`, or `global` |
+
+```json
+{
+  "error": "Rate limit exceeded",
+  "layer": "burst",
+  "retryAfter": 2,
+  "message": "Too many requests. Honor Retry-After and retry later."
+}
+```
+
+<Note>
+  The `X-RateLimit-*` headers are only sent on `429` responses. Successful responses do not include them.
+</Note>
+
+### Handling Rate Limits
+
+- Wait for the number of seconds in `Retry-After` before retrying. Do not retry immediately.
+- Use the batch endpoints (for example `POST /api/v1/companies` with an array) instead of one request per record. A batch counts as one request.
+- Spread large syncs across hours instead of sending them all at once.
 
 ## Schema Endpoints
 
