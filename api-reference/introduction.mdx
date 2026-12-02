@@ -197,8 +197,12 @@ Every request to `/api/v1/` counts against a set of limits. Each limit is checke
 | **Unauthenticated** | Each IP address, for requests with no `Authorization` header | 60 requests | 1 minute, fixed |
 
 <Note>
-  The key limit is set when the API key is created (default 1,000 requests per hour). The enterprise limit is the maximum any key in your enterprise can be raised to (default 3,000 requests per hour). If you need higher limits for a sync or backfill, contact Arali support.
+  The key limit is set when the API key is created (default 1,000 requests per hour). The enterprise limit is the maximum any key in your enterprise can be raised to (default 3,000 requests per hour).
 </Note>
+
+<Tip>
+  **Need higher limits?** The key limit, enterprise limit and burst limit can all be increased on request. Contact your Arali account team with your expected request volume, for example for a large sync or backfill.
+</Tip>
 
 **How the limits work:**
 
