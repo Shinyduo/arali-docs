@@ -406,11 +406,5 @@
       "twitter": "https://twitter.com/arali_ai",
       "linkedin": "https://linkedin.com/company/arali-ai"
     }
-  },
-  "redirects": [
-    {
-      "source": "/introduction",
-      "destination": "/"
-    }
-  ]
+  }
 }
